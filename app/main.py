@@ -1,6 +1,11 @@
-from fastapi import FastAPI, HTTPException
+
+from fastapi import FastAPI, HTTPException, Depends
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel
+from sqlalchemy.orm import Session
+
+from app.database import get_db
+from app.models import Item
+from app.schemas import ItemCreate, ItemUpdate, ItemResponse
 
 
 app = FastAPI(
@@ -18,71 +23,73 @@ app.add_middleware(
 )
 
 
-class Item(BaseModel):
-    name: str
-    description: str
-    price: float
+@app.get("/api/items", response_model=list[ItemResponse])
+def get_items(db: Session = Depends(get_db)):
+    return db.query(Item).all()
 
 
-items = {}
-next_id = 1
+@app.get("/api/items/{item_id}", response_model=ItemResponse)
+def get_item(item_id: int, db: Session = Depends(get_db)):
+    item = db.query(Item).filter(Item.id == item_id).first()
 
-
-@app.get("/api/items")
-def get_items():
-    return list(items.values())
-
-
-@app.get("/api/items/{item_id}")
-def get_item(item_id: int):
-    if item_id not in items:
+    if item is None:
         raise HTTPException(status_code=404, detail="Item not found")
 
-    return items[item_id]
+    return item
 
 
-@app.post("/api/items", status_code=201)
-def create_item(item: Item):
-    global next_id
+@app.post("/api/items", response_model=ItemResponse, status_code=201)
+def create_item(item: ItemCreate, db: Session = Depends(get_db)):
+    new_item = Item(
+        name=item.name,
+        description=item.description,
+        price=item.price
+    )
 
-    new_item = {
-        "id": next_id,
-        "name": item.name,
-        "description": item.description,
-        "price": item.price
-    }
-
-    items[next_id] = new_item
-    next_id += 1
+    db.add(new_item)
+    db.commit()
+    db.refresh(new_item)
 
     return new_item
 
 
-@app.put("/api/items/{item_id}")
-def update_item(item_id: int, item: Item):
-    if item_id not in items:
+@app.put("/api/items/{item_id}", response_model=ItemResponse)
+def update_item(
+    item_id: int,
+    item_data: ItemUpdate,
+    db: Session = Depends(get_db)
+):
+    item = db.query(Item).filter(Item.id == item_id).first()
+
+    if item is None:
         raise HTTPException(status_code=404, detail="Item not found")
 
-    updated_item = {
-        "id": item_id,
-        "name": item.name,
-        "description": item.description,
-        "price": item.price
-    }
+    item.name = item_data.name
+    item.description = item_data.description
+    item.price = item_data.price
 
-    items[item_id] = updated_item
+    db.commit()
+    db.refresh(item)
 
-    return updated_item
+    return item
 
 
 @app.delete("/api/items/{item_id}")
-def delete_item(item_id: int):
-    if item_id not in items:
+def delete_item(item_id: int, db: Session = Depends(get_db)):
+    item = db.query(Item).filter(Item.id == item_id).first()
+
+    if item is None:
         raise HTTPException(status_code=404, detail="Item not found")
 
-    deleted_item = items.pop(item_id)
+    db.delete(item)
+    db.commit()
 
     return {
         "message": "Item deleted",
-        "item": deleted_item
+        "item": {
+            "id": item.id,
+            "name": item.name,
+            "description": item.description,
+            "price": item.price
+        }
     }

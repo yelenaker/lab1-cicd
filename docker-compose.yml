@@ -1,12 +1,45 @@
 
 services:
+  db:
+    image: postgres:16-alpine
+    container_name: itemspace-db
+    environment:
+      POSTGRES_DB: itemspace
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d itemspace"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  migrations:
+    build:
+      context: .
+      dockerfile: migrations/Dockerfile
+    container_name: itemspace-migrations
+    environment:
+      DATABASE_URL: postgresql+psycopg://postgres:postgres@db:5432/itemspace
+    depends_on:
+      db:
+        condition: service_healthy
+
   backend:
     build:
       context: .
       dockerfile: Dockerfile
     container_name: itemspace-backend
+    environment:
+      DATABASE_URL: postgresql+psycopg://postgres:postgres@db:5432/itemspace
     ports:
       - "8000:8000"
+    depends_on:
+      migrations:
+        condition: service_completed_successfully
 
   frontend:
     build:
@@ -17,3 +50,6 @@ services:
       - "8080:80"
     depends_on:
       - backend
+
+volumes:
+  postgres_data:
