@@ -11,6 +11,14 @@ on:
         description: Docker image tag
         required: true
         type: string
+      context:
+        description: Docker build context
+        required: true
+        type: string
+      dockerfile:
+        description: Dockerfile path
+        required: true
+        type: string
     secrets:
       DOCKERHUB_USERNAME:
         required: true
@@ -39,7 +47,8 @@ jobs:
       - name: Build Docker image
         uses: docker/build-push-action@v6
         with:
-          context: .
+          context: ${{ inputs.context }}
+          file: ${{ inputs.context }}/${{ inputs.dockerfile }}
           push: ${{ github.ref == 'refs/heads/main' }}
           load: ${{ github.ref != 'refs/heads/main' }}
           tags: ${{ inputs.repository }}:${{ inputs.tag }}
@@ -54,7 +63,7 @@ jobs:
         if: github.ref != 'refs/heads/main'
         uses: actions/upload-artifact@v4
         with:
-          name: docker-image-${{ github.sha }}
+          name: docker-image-${{ inputs.repository }}-${{ github.sha }}
           path: docker-image.tar
           if-no-files-found: error
           retention-days: 7
