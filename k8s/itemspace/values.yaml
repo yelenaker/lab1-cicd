@@ -1,0 +1,30 @@
+global:
+  imagePullPolicy: IfNotPresent
+
+postgres:
+  image: postgres:16-alpine
+  database: itemspace
+  username: postgres
+  password: postgres
+  port: 5432
+  storage: 1Gi
+
+backend:
+  image: yelenaker/lab1-cicd:latest
+  replicas: 1
+  port: 8000
+
+frontend:
+  image: yelenaker/lab1-cicd-frontend:latest
+  replicas: 1
+  port: 80
+  servicePort: 80
+
+migrations:
+  image: yelenaker/lab1-cicd-migrations:latest
+
+ingress:
+  enabled: true
+  className: nginx
+  host: itemspace.local
+  annotations: {}
