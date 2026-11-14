@@ -71,3 +71,32 @@ jobs:
     secrets:
       DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
       DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+
+
+  helm-chart:
+    name: Lint and Package Helm Chart
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Helm
+        uses: azure/setup-helm@v4
+        with:
+          version: v3.17.1
+
+      - name: Lint Helm Chart
+        run: helm lint k8s/itemspace
+
+      - name: Package Helm Chart
+        run: |
+          mkdir -p dist
+          helm package k8s/itemspace --destination dist
+
+      - name: Upload Helm Chart Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: itemspace-helm-chart
+          path: dist/itemspace-0.1.0.tgz
+          if-no-files-found: error
+
