@@ -1,0 +1,11 @@
+# Copy of databasebackup.yaml without spec.schedule, used to check CRD validation:
+# kubectl create --dry-run=server -f k8s/databasebackup/databasebackup-invalid.yaml
+apiVersion: backup.example.com/v1alpha1
+kind: DatabaseBackup
+metadata:
+  name: users-db-backup-invalid
+  namespace: demo
+spec:
+  timeZone: Etc/UTC
+  connectionSecretName: users-db-connection
+  backupPVCName: postgres-backups
