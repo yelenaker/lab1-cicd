@@ -72,6 +72,36 @@ jobs:
       DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
       DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
 
+  controller-test:
+    name: Test DatabaseBackup Controller
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: python -m pip install -r controller/requirements.txt pytest
+
+      - name: Run controller unit tests
+        run: python -m pytest controller
+
+  controller-docker:
+    name: Build Controller Docker Image
+    needs: controller-test
+    uses: ./.github/workflows/docker-pack-n-push.yml
+    with:
+      repository: yelenaker/databasebackup-controller
+      tag: latest
+      context: ./controller
+      dockerfile: Dockerfile
+    secrets:
+      DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+      DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
 
   helm-chart:
     name: Lint and Package Helm Chart
