@@ -1,0 +1,24 @@
+# Helper Pod with the PostgreSQL client and the backup PVC mounted read-only.
+# Used to inspect archives (pg_restore --list) and restore them into a test DB.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: backup-inspector
+  namespace: demo
+spec:
+  restartPolicy: Never
+  containers:
+    - name: psql
+      image: postgres:16-alpine
+      command: ["sleep", "3600"]
+      envFrom:
+        - secretRef:
+            name: users-db-connection
+      volumeMounts:
+        - name: backups
+          mountPath: /backups
+          readOnly: true
+  volumes:
+    - name: backups
+      persistentVolumeClaim:
+        claimName: postgres-backups
